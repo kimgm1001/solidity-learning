@@ -1,4 +1,7 @@
+// SPDX-License-Identifier: MIT
+
 pragma solidity ^0.8.28;
+
 import "./ManagedAccess.sol";
 
 contract MyToken is ManagedAccess {
@@ -12,36 +15,24 @@ contract MyToken is ManagedAccess {
     uint256 public totalSupply;
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
-    
 
-    constructor(string memory _name, string memory _symbol, uint8 _decimals, uint256 _amount
+    constructor(
+        string memory _name,
+        string memory _symbol,
+        uint8 _decimals,
+        uint256 _amount
     ) ManagedAccess(msg.sender, msg.sender) {
         name = _name;
         symbol = _symbol;
         decimals = _decimals;
-        _mint(_amount*10**uint256(decimals), msg.sender);
-
+        _mint(_amount * 10 ** uint256(decimals), msg.sender); // 1 MT
     }
 
-    function approve(address spender, uint256 amount) external {
-        allowance[msg.sender][spender] = amount;
-        emit Approval(spender, amount);
-    }
-
-    function transferFrom(address from, address to, uint256 amount) external {
-        address spender = msg.sender;
-        require(allowance[from][spender] >= amount, "Insufficient allowance");
-        allowance[from][spender] -= amount;
-        balanceOf[from] -= amount;
-        balanceOf[to] += amount;
-        emit Transfer(from, to, amount);
-    }
-
-    function mint(uint256 amount, address to) external onlyManager{
+    function mint(uint256 amount, address to) external onlyManager {
         _mint(amount, to);
     }
 
-    function setManager(address _manager) external onlyOwner{
+    function setManager(address _manager) external onlyOwner {
         manager = _manager;
     }
 
@@ -52,25 +43,31 @@ contract MyToken is ManagedAccess {
         emit Transfer(address(0), to, amount);
     }
 
-    function transfer(address to, uint256 amount) external {
-        require(balanceOf[msg.sender] >= amount, "Insufficient balance");
+    function approve(address spender, uint256 amount) external {
+        allowance[msg.sender][spender] = amount;
+        emit Approval(spender, amount);
+    }
+
+    function transferFrom(address from, address to, uint256 amount) external {
+        address spender = msg.sender;
+        require(allowance[from][spender] >= amount, "insufficient allowance!");
+        require(balanceOf[from] >= amount, "insufficient balance!");
+        allowance[from][spender] -= amount;
+        balanceOf[from] -= amount;
+        balanceOf[to] += amount;
+        emit Transfer(from, to, amount);
+    }
+
+    function transfer(uint256 amount, address to) external {
+        require(balanceOf[msg.sender] >= amount, "insufficient balance!");
+
         balanceOf[msg.sender] -= amount;
         balanceOf[to] += amount;
 
         emit Transfer(msg.sender, to, amount);
     }
 
-    // function totalSupply() external view returns (uint256) {
-    //     return totalSupply;
-    // }
-
-    // function balanceOf(address owner) external view returns (uint256) {
-    //     return balanceOf[owner];
-    // }
-
-    // function name() external view returns (string memory) {
-    //     return name;
-    // }
-
-    
+    function faucet(uint256 amount) external {
+        _mint(amount, msg.sender);
+    }
 }

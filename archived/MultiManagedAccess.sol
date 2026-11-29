@@ -3,17 +3,14 @@ pragma solidity ^0.8.28;
 
 abstract contract MultiManagedAccess {
     uint constant MANAGER_NUMBERS = 5;
-    uint immutable BACKUP_MANAGER_NUMBERS;
 
     address public owner;
     address[MANAGER_NUMBERS] public managers;
     bool[MANAGER_NUMBERS] public confirmed;
 
-    constructor(address _owner, address[] memory _managers, uint _manage_numbers) {
-        require(_managers.length == _manage_numbers, "size unmatched");
+    constructor(address _owner, address[MANAGER_NUMBERS] memory _managers) {
         owner = _owner;
-        BACKUP_MANAGER_NUMBERS = _manage_numbers;
-        for (uint i = 0; i < _manage_numbers; i++) {
+        for (uint i = 0; i < MANAGER_NUMBERS; i++) {
             managers[i] = _managers[i];
         }
     }
@@ -29,6 +26,7 @@ abstract contract MultiManagedAccess {
                 return false;
             }
         }
+
         return true;
     }
 
@@ -53,6 +51,7 @@ abstract contract MultiManagedAccess {
                 break;
             }
         }
-        require(found, "You are not a manager");
+
+        require(found, "You are not one of managers");
     }
 }

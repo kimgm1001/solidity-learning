@@ -4,17 +4,17 @@
 INIT_REWARD: constant(uint256) = 1 * 10 ** 18
 
 interface IMyToken:
-    def transfer(_amount: uint256, _to:address): nonpayable
-    def transferFrom(_owner:address, _to:address, _amount:uint256): nonpayable
-    def mint(_amount: uint256, _to:address): nonpayable
+    def transfer(_amount: uint256, _to: address): nonpayable
+    def transferFrom(_owner: address, _to: address, _amount: uint256): nonpayable
+    def mint(_amount: uint256, _to: address): nonpayable
 
 event Staked:
     _owner: indexed(address)
     _amount: uint256
 
-event Withdraw:
+event Withdrawn:
     _amount: uint256
-    _to:indexed(address)
+    _to: indexed(address)
 
 staked: public(HashMap[address, uint256])
 totalStaked: public(uint256)
@@ -27,7 +27,7 @@ owner: address
 manager: address
 
 @external
-def __init__(_stakingToken:IMyToken):
+def __init__(_stakingToken: IMyToken):
     self.stakingToken = _stakingToken
     self.rewardPerBlock = INIT_REWARD
     self.owner = msg.sender
@@ -35,7 +35,7 @@ def __init__(_stakingToken:IMyToken):
 
 @internal
 def onlyOwner(_owner: address):
-    assert _owner == self.owner, "You are not authorized"
+    assert _owner == self.owner, "you are not authorized"
 
 @internal
 def onlyManager(_manager: address):
@@ -45,6 +45,7 @@ def onlyManager(_manager: address):
 def setRewardPerBlock(_amount: uint256):
     self.onlyManager(msg.sender)
     self.rewardPerBlock = _amount
+
 
 @internal
 def updateReward(_to: address):
@@ -63,6 +64,7 @@ def stake(_amount: uint256):
     self.stakingToken.transferFrom(msg.sender, self, _amount)
     self.staked[msg.sender] += _amount
     self.totalStaked += _amount
+
     log Staked(msg.sender, _amount)
 
 @external
@@ -72,4 +74,5 @@ def withdraw(_amount: uint256):
     self.stakingToken.transfer(_amount, msg.sender)
     self.staked[msg.sender] -= _amount
     self.totalStaked -= _amount
-    log Withdraw(_amount,msg.sender)
+
+    log Withdrawn(_amount, msg.sender)

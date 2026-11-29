@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+//SPDX-License-Identifier: MIT
 pragma solidity ^0.8.28;
 
 contract NativeBank {
@@ -6,7 +6,7 @@ contract NativeBank {
     bool lock;
 
     modifier noreentrancy() {
-        require(!lock, "is now working on");
+        require(lock, "is now working on");
         lock = true;
         _;
         lock = false;
