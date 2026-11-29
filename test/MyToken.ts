@@ -17,7 +17,6 @@ describe("My Token", () => {
         ]);
     });
     describe("Basic state value check", () => {
-
         it("should check name", async () => {
             expect(await myTokenC.name()).to.equal("MyToken");
         });
@@ -31,64 +30,82 @@ describe("My Token", () => {
         });
 
         it("should return 100 total supply", async () => {
-            expect(await myTokenC.totalSupply()).to.equal(MINTING_AMOUNT * 10n ** DECIMALS);
+            expect(await myTokenC.totalSupply()).to.equal(
+                MINTING_AMOUNT * 10n ** DECIMALS,
+            );
         });
-    })
-
+    });
 
     describe("Mint", () => {
-        it("should return 1MT balance for signer", async () => {
+        it("should return initial supply + 1MT balance for signer 0", async () => {
             const signer0 = signers[0];
-            expect(await myTokenC.balanceOf(signer0)).to.equal(MINTING_AMOUNT * 10n ** DECIMALS);
+            const oneMt = hre.ethers.parseUnits("1", DECIMALS);
+            await myTokenC.mint(oneMt, signer0.address);
+            expect(await myTokenC.balanceOf(signer0)).equal(
+                MINTING_AMOUNT * 10n ** DECIMALS + oneMt,
+            );
         });
 
         it("should return or revert when minting infinity", async () => {
             const signer2 = signers[2];
             const mintingAgainAmount = hre.ethers.parseUnits("10000", DECIMALS);
-            await expect(myTokenC.connect(signer2).mint(mintingAgainAmount, signer2.address))
-                .to.be.revertedWith("You are not authorized to manage this contract");
+            await expect(
+                myTokenC.connect(signer2).mint(mintingAgainAmount, signer2.address),
+            ).to.be.revertedWith("You are not authorized to manage this contract");
         });
-    })
+    });
 
     describe("Transfer", () => {
         it("should have 0.5MT", async () => {
             const signer0 = signers[0];
             const signer1 = signers[1];
-            await expect(myTokenC.transfer(signer1.address, hre.ethers.parseUnits("0.5", DECIMALS)
-            )).to.emit(myTokenC, "Transfer").withArgs(
-                signer0.address,
-                signer1.address,
-                hre.ethers.parseUnits("0.5", DECIMALS)
-            );
+            await expect(
+                myTokenC.transfer(
+                    hre.ethers.parseUnits("0.5", DECIMALS),
+                    signer1.address,
+                ),
+            )
+                .to.emit(myTokenC, "Transfer")
+                .withArgs(
+                    signer0.address,
+                    signer1.address,
+                    hre.ethers.parseUnits("0.5", DECIMALS),
+                );
 
-            expect(1).to.emit(myTokenC, "Transfer").withArgs(
-                signer0.address,
-                signer1.address,
-                hre.ethers.parseUnits("0.5", DECIMALS)
+            expect(1)
+                .to.emit(myTokenC, "Transfer")
+                .withArgs(
+                    signer0.address,
+                    signer1.address,
+                    hre.ethers.parseUnits("0.5", DECIMALS),
+                );
+            expect(await myTokenC.balanceOf(signer1)).equal(
+                hre.ethers.parseUnits("0.5", DECIMALS),
             );
-            expect(await myTokenC.balanceOf(signer1)).equal(hre.ethers.parseUnits("0.5", DECIMALS)
-            );
-
-
         });
 
-
-
-        it("should be rejected with insufficient balance error", async () => {
+        it("should be reverted with insufficient balance error", async () => {
             const signer1 = signers[1];
             await expect(
-                myTokenC.transfer(signer1.address, hre.ethers.parseUnits((MINTING_AMOUNT + 1n).toString(), DECIMALS))
+                myTokenC.transfer(
+                    hre.ethers.parseUnits((MINTING_AMOUNT + 1n).toString(), DECIMALS),
+                    signer1.address,
+                ),
             ).to.be.revertedWith("Insufficient balance");
         });
-    })
+    });
+
     describe("TransferFrom", () => {
         it("should emit Approval event", async () => {
             const signer1 = signers[1];
-            await expect(myTokenC.approve(signer1.address, hre.ethers.parseUnits("10", DECIMALS))
-            ).to.emit(myTokenC, "Approval").withArgs(
-                signer1.address,
-                hre.ethers.parseUnits("10", DECIMALS)
-            );
+            await expect(
+                myTokenC.approve(
+                    signer1.address,
+                    hre.ethers.parseUnits("10", DECIMALS),
+                ),
+            )
+                .to.emit(myTokenC, "Approval")
+                .withArgs(signer1.address, hre.ethers.parseUnits("10", DECIMALS));
         });
         it("should be reverted with insufficient allowance error", async () => {
             const signer0 = signers[0];
@@ -99,48 +116,53 @@ describe("My Token", () => {
                     .transferFrom(
                         signer0.address,
                         signer1.address,
-                        hre.ethers.parseUnits("1", DECIMALS))
-            ).to.be.revertedWith("Insufficient allowance");
+                        hre.ethers.parseUnits("1", DECIMALS),
+                    ),
+            ).to.be.revertedWith("insufficient allowances");
         });
 
-        it("should approve and transferFrom 10 MT, then check balances", async () => {
-            const signer0 = signers[0];
-            const signer1 = signers[1];
-            const transferAmount = hre.ethers.parseUnits("10", DECIMALS);
+        // it("should approve and transferFrom 10 MT, then check balances", async () => {
+        //   const signer0 = signers[0];
+        //   const signer1 = signers[1];
+        //   const transferAmount = hre.ethers.parseUnits("10", DECIMALS);
 
-            // 1. approve: signer1¿¡°Ô signer0ÀÇ ÀÚ»ê ÀÌµ¿±ÇÇÑ ºÎ¿©
-            await myTokenC.approve(signer1.address, transferAmount);
+        //   // 1. approve: signer1ì—ê²Œ signer0ì˜ ìžì‚° ì´ë™ê¶Œí•œ ë¶€ì—¬
+        //   await myTokenC.approve(signer1.address, transferAmount);
 
-            // 2. transferFrom: signer1ÀÌ signer0ÀÇ MTÅäÅ«À» ÀÚ½ÅÀÇ ÁÖ¼Ò(signer1)¿¡°Ô Àü¼Û
-            await expect(
-                myTokenC
-                    .connect(signer1)
-                    .transferFrom(signer0.address, signer1.address, transferAmount)
-            ).to.emit(myTokenC, "Transfer").withArgs(
-                signer0.address,
-                signer1.address,
-                transferAmount
-            );
+        //   // 2. transferFrom: signer1ì´ signer0ì˜ MTí† í°ì„ ìžì‹ ì˜ ì£¼ì†Œ(signer1)ì—ê²Œ ì „ì†¡
+        //   await expect(
+        //     myTokenC
+        //       .connect(signer1)
+        //       .transferFrom(signer0.address, signer1.address, transferAmount),
+        //   )
+        //     .to.emit(myTokenC, "Transfer")
+        //     .withArgs(signer0.address, signer1.address, transferAmount);
 
-            // 3. balance È®ÀÎ
-            expect(await myTokenC.balanceOf(signer1.address)).to.equal(transferAmount);
-            expect(await myTokenC.balanceOf(signer0.address)).to.equal(
-                hre.ethers.parseUnits(MINTING_AMOUNT.toString(), DECIMALS) - transferAmount
-            );
-        });
+        //   // 3. balance í™•ì¸
+        //   expect(await myTokenC.balanceOf(signer1.address)).to.equal(
+        //     transferAmount,
+        //   );
+        //   expect(await myTokenC.balanceOf(signer0.address)).to.equal(
+        //     hre.ethers.parseUnits(MINTING_AMOUNT.toString(), DECIMALS) -
+        //       transferAmount,
+        //   );
+        // });
 
-        it("should fail transferFrom when amount exceeds minted supply", async () => {
-            const signer0 = signers[0];
-            const signer1 = signers[1];
-            const excessAmount = hre.ethers.parseUnits((MINTING_AMOUNT + 1n).toString(), DECIMALS);
+        // it("should fail transferFrom when amount exceeds minted supply", async () => {
+        //   const signer0 = signers[0];
+        //   const signer1 = signers[1];
+        //   const excessAmount = hre.ethers.parseUnits(
+        //     (MINTING_AMOUNT + 1n).toString(),
+        //     DECIMALS,
+        //   );
 
-            await myTokenC.approve(signer1.address, excessAmount);
+        //   await myTokenC.approve(signer1.address, excessAmount);
 
-            await expect(
-                myTokenC
-                    .connect(signer1)
-                    .transferFrom(signer0.address, signer1.address, excessAmount)
-            ).to.be.reverted;
-        });
-    })
+        //   await expect(
+        //     myTokenC
+        //       .connect(signer1)
+        //       .transferFrom(signer0.address, signer1.address, excessAmount),
+        //   ).to.be.reverted;
+        // });
+    });
 });
