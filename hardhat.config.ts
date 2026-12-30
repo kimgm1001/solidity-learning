@@ -10,7 +10,7 @@ const config: HardhatUserConfig = {
   networks: {
     kairos: {
       url: "https://public-en-kairos.node.kaia.io",
-      accounts: ["0xd16973bcf5fd8aa3b869a265be63e51e9cc9b4b8a1637163facec22c919867e4"]
+      // accounts: ["개인키 자리"] // 배포할 때만 로컬에서 입력하고 커밋하지 않기
     },
   },
   etherscan: {
